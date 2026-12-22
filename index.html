@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="设置">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
+<title>设置</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#000;color:#fff}
+body{
+  font-family:system-ui,-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","SF Pro SC","PingFang SC","Helvetica Neue",Helvetica,Arial,sans-serif;
+  font-size:17px;line-height:1.294;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
+  -webkit-user-select:none;user-select:none;letter-spacing:-.024em;
+}
+/* 页面栈 */
+#stack{position:fixed;inset:0}
+.pg{position:absolute;inset:0;display:flex;flex-direction:column;background:#000;transform:translateX(100%);
+  transition:transform .36s cubic-bezier(.32,.72,0,1);will-change:transform}
+.pg.on{transform:translateX(0);z-index:2}
+.pg.bk{transform:translateX(-28%)}
+.nav{flex:0 0 auto;padding-top:env(safe-area-inset-top);background:rgba(0,0,0,.86);
+  backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);position:relative;z-index:5}
+.navi{position:relative;height:44px;display:flex;align-items:center;padding:0 4px}
+.bk{display:inline-flex;align-items:center;gap:3px;height:44px;padding:0 8px;background:none;border:0;color:#0a84ff;
+  font-size:17px;font-family:inherit;letter-spacing:-.014em;cursor:pointer;z-index:2}
+.bk svg{width:10.5px;height:17.5px}
+.nt{position:absolute;left:0;right:0;top:0;height:44px;line-height:44px;text-align:center;font-size:17px;font-weight:600;
+  letter-spacing:-.023em;pointer-events:none}
+.save{position:absolute;right:8px;top:0;height:44px;display:flex;align-items:center;background:none;border:0;
+  color:#0a84ff;font-size:17px;font-weight:600;font-family:inherit;cursor:pointer;z-index:2;padding:0 8px}
+.sc{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 16px calc(40px + env(safe-area-inset-bottom))}
+.big{padding:4px 16px 12px;font-size:34px;font-weight:700;letter-spacing:-.029em}
+.grp{background:#1c1c1e;border-radius:10px;overflow:hidden;margin-bottom:32px}
+.hd{padding:24px 16px 7px;font-size:13px;color:#98989f;letter-spacing:-.003em}
+.ft{margin-top:-24px;margin-bottom:32px;font-size:13px;color:#98989f;padding:8px 16px;line-height:1.39}
+.rw{position:relative;display:flex;align-items:center;min-height:47px;padding:11px 16px;gap:12px}
+.rw+.rw::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.33px solid rgba(84,84,88,.55)}
+.ic{flex:0 0 auto;width:29px;height:29px;border-radius:7px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.ic svg{width:19px;height:19px;display:block}
+.lb{flex:0 0 auto;letter-spacing:-.017em}
+.sub{font-size:13px;color:#98989f;margin-top:1px;letter-spacing:-.002em}
+.vl{margin-left:auto;color:#98989f;text-align:right;max-width:60%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.015em}
+.ch{flex:0 0 auto;width:7px;height:7px;margin-left:auto;border-top:2px solid #48484a;border-right:2px solid #48484a;transform:rotate(45deg) translateY(-1px);border-radius:.5px}
+.vl+.ch{margin-left:2px}
+.sw{margin-left:auto;flex:0 0 auto;width:51px;height:31px;border-radius:16px;background:#39393d;position:relative;transition:background .25s;cursor:pointer}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;transition:transform .25s;box-shadow:0 2px 4px rgba(0,0,0,.28)}
+.sw.on{background:#30d158}.sw.on::after{transform:translateX(20px)}
+.go{cursor:pointer}.go:active{background:rgba(70,70,76,.5)}
+/* 三级：本机号码编辑页（无键盘） */
+.numwrap{flex:1;background:#000;display:flex;flex-direction:column}
+.numbar{background:#1c1c1e;border-top:.33px solid rgba(84,84,88,.55);border-bottom:.33px solid rgba(84,84,88,.55);
+  padding:15px 16px;display:flex;align-items:center;justify-content:center}
+.numtxt{font-size:17px;letter-spacing:-.015em;color:#fff}
+.caret{display:inline-block;width:2px;height:20px;background:#0a84ff;vertical-align:-4px;margin-left:1px;animation:bk 1.1s steps(1) infinite}
+@keyframes bk{0%,49%{opacity:1}50%,100%{opacity:0}}
+</style>
+</head>
+<body>
+
+<div id="stack"></div>
+
+<script>
+/* 简单页面栈 */
+var stack=[];
+function el(h){var d=document.createElement('div');d.innerHTML=h.trim();return d.firstChild;}
+function push(id){
+  var pg=document.getElementById(id);
+  var cur=stack[stack.length-1];
+  if(cur) cur.classList.add('bk');
+  pg.classList.add('on');pg.classList.remove('bk');
+  stack.push(pg);
+}
+function pop(){
+  if(stack.length<=1) return;
+  var pg=stack.pop();
+  pg.classList.remove('on');pg.classList.remove('bk');
+  var cur=stack[stack.length-1];
+  if(cur) cur.classList.remove('bk');
+}
+function tg(e){e.classList.toggle('on');e.stopPropagation();}
+
+/* ---- 一级：设置 ---- */
+var home=el(
+'<section class="pg on" id="p-home">'+
+  '<div class="nav"><div class="navi"><span class="nt">设置</span></div></div>'+
+  '<div class="sc">'+
+    '<div class="big">设置</div>'+
+    '<div class="grp">'+
+      '<div class="rw"><div class="ic" style="background:#ff9f0a"><svg viewBox="0 0 20 20"><path d="M10 1.6l2.4 4.9 5.4.8-3.9 3.8.9 5.4L10 14.2l-4.8 2.3.9-5.4L2.2 7.3l5.4-.8z" fill="#fff"/></svg></div><span class="lb">Apple 账户</span><i class="ch"></i></div>'+
+    '</div>'+
+    '<div class="hd" style="padding-top:0"></div>'+
+    '<div class="grp">'+
+      '<div class="rw"><div class="ic" style="background:#ff9f0a"><svg viewBox="0 0 20 20" fill="#fff"><path d="M10 2l1.6 0v6l6 3v1.6l-6-1.5v4.4l1.9 1.4v1.3L10 17.3l-3.5 1v-1.3l1.9-1.4v-4.4l-6 1.5V11l6-3V2z"/></svg></div><span class="lb">飞行模式</span><div class="sw" onclick="tg(this)"></div></div>'+
+      '<div class="rw go" onclick="push(\'p-wifi\')"><div class="ic" style="background:#0a84ff"><svg viewBox="0 0 20 21" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round"><path d="M2.6 7.6a10.6 10.6 0 0114.8 0"/><path d="M5.6 11a6.4 6.4 0 018.8 0"/><circle cx="10" cy="15" r="1.6" fill="#fff" stroke="none"/></svg></div><span class="lb">无线局域网</span><span class="vl">NSTC313</span><i class="ch"></i></div>'+
+      '<div class="rw"><div class="ic" style="background:#0a84ff"><svg viewBox="0 0 20 20" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6.4 5.6L13.2 15 10 17.4V2.6L13.2 5 6.4 14.4"/></svg></div><span class="lb">蓝牙</span><div class="sw on" onclick="tg(this)"></div></div>'+
+      '<div class="rw go" onclick="push(\'p-cell\')"><div class="ic" style="background:#30d158"><svg viewBox="0 0 20 20" fill="#fff"><rect x="1.6" y="12.4" width="3.2" height="5.6" rx="1.1"/><rect x="6.2" y="9.4" width="3.2" height="8.6" rx="1.1"/><rect x="10.8" y="6.4" width="3.2" height="11.6" rx="1.1"/><rect x="15.4" y="3.4" width="3.2" height="14.6" rx="1.1"/></svg></div><span class="lb">蜂窝网络</span><i class="ch"></i></div>'+
+      '<div class="rw"><div class="ic" style="background:#30d158"><svg viewBox="0 0 20 20" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><path d="M8.2 6.2a3.4 3.4 0 010 4.8l-1.6 1.6a3.4 3.4 0 01-4.8-4.8l1.6-1.6"/><path d="M11.8 13.8a3.4 3.4 0 010-4.8l1.6-1.6a3.4 3.4 0 014.8 4.8l-1.6 1.6"/></svg></div><span class="lb">个人热点</span><span class="vl">关闭</span><i class="ch"></i></div>'+
+      '<div class="rw"><div class="ic" style="background:#30d158"><svg viewBox="0 0 20 20"><rect x="1.4" y="5.4" width="15.2" height="9.2" rx="2.6" fill="none" stroke="#fff" stroke-width="1.5"/><rect x="3.2" y="7.2" width="10.6" height="5.6" rx="1.4" fill="#fff"/><path d="M18.2 8.2v3.6c.9-.3 1.3-.9 1.3-1.8s-.4-1.5-1.3-1.8z" fill="#fff"/></svg></div><span class="lb">电池</span><span class="vl">78%</span><i class="ch"></i></div>'+
+    '</div>'+
+    '<div class="grp">'+
+      '<div class="rw"><div class="ic" style="background:#8e8e93"><svg viewBox="0 0 20 20" fill="#fff"><circle cx="10" cy="10" r="2.4"/><path d="M10 1.6l1.4 2.5 2.8-.4.5 2.8 2.5 1.4-1.5 2.4 1.5 2.4-2.5 1.4-.5 2.8-2.8-.4L10 18.4l-1.4-2.5-2.8.4-.5-2.8L2.8 14.2 4.3 11.8 2.8 9.4l2.5-1.4.5-2.8 2.8.4z" opacity=".3"/></svg></div><span class="lb">通用</span><i class="ch"></i></div>'+
+      '<div class="rw"><div class="ic" style="background:#8e8e93"><svg viewBox="0 0 20 20" fill="#fff"><rect x="3" y="3" width="6" height="6" rx="1.4"/><rect x="11" y="3" width="6" height="6" rx="1.4"/><rect x="3" y="11" width="6" height="6" rx="1.4"/><rect x="11" y="11" width="6" height="6" rx="1.4"/></svg></div><span class="lb">主屏幕与壁纸</span><i class="ch"></i></div>'+
+      '<div class="rw"><div class="ic" style="background:#ff375f"><svg viewBox="0 0 20 20" fill="#fff"><path d="M10 2a5 5 0 00-5 5v3.2L3.4 13.6h13.2L15 10.2V7a5 5 0 00-5-5zm-2 13.6a2 2 0 004 0z"/></svg></div><span class="lb">通知</span><i class="ch"></i></div>'+
+      '<div class="rw"><div class="ic" style="background:#30d158"><svg viewBox="0 0 20 20" fill="#fff"><path d="M12.9 2.2A5.6 5.6 0 1017.4 11 4.4 4.4 0 0112.9 2.2z"/></svg></div><span class="lb">隐私与安全性</span><i class="ch"></i></div>'+
+    '</div>'+
+  '</div>'+
+'</section>'
+);
+
+/* ---- 二级：无线局域网（简） ---- */
+var wifi=el(
+'<section class="pg" id="p-wifi">'+
+  '<div class="nav"><div class="navi"><button class="bk" onclick="pop()"><svg viewBox="0 0 12 20"><path d="M10.5 1.2L2 10l8.5 8.8" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>设置</button><span class="nt">无线局域网</span></div></div>'+
+  '<div class="sc"><div class="grp"><div class="rw"><span class="lb">无线局域网</span><div class="sw on" onclick="tg(this)"></div></div></div>'+
+  '<div class="grp"><div class="rw"><span class="lb">NSTC313</span><span class="vl">已连接</span><i class="ch"></i></div></div></div>'+
+'</section>'
+);
+
+/* ---- 二级：蜂窝网络（按截图） ---- */
+var cell=el(
+'<section class="pg" id="p-cell">'+
+  '<div class="nav"><div class="navi"><button class="bk" onclick="pop()"><svg viewBox="0 0 12 20"><path d="M10.5 1.2L2 10l8.5 8.8" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>设置</button><span class="nt">蜂窝网络</span></div></div>'+
+  '<div class="sc">'+
+    '<div class="hd" style="padding-top:12px">中国电信</div>'+
+    '<div class="grp">'+
+      '<div class="rw"><span class="lb">蜂窝数据</span><div class="sw on" onclick="tg(this)"></div></div>'+
+      '<div class="rw"><span class="lb">蜂窝数据选项</span><span class="vl">漫游已关闭</span><i class="ch"></i></div>'+
+      '<div class="rw"><span class="lb">个人热点</span><span class="vl">关闭</span><i class="ch"></i></div>'+
+    '</div>'+
+    '<div class="grp">'+
+      '<div class="rw go" onclick="push(\'p-num\')"><span class="lb">本机号码</span><span class="vl">+82 1081732819</span><i class="ch"></i></div>'+
+      '<div class="rw"><span class="lb">网络选择</span><span class="vl">中国电信</span><i class="ch"></i></div>'+
+      '<div class="rw"><span class="lb">运营商服务</span><i class="ch"></i></div>'+
+      '<div class="rw"><span class="lb">SIM 卡 PIN 码</span><span class="vl">关闭</span><i class="ch"></i></div>'+
+      '<div class="rw"><span class="lb">SIM 卡应用程序</span><i class="ch"></i></div>'+
+    '</div>'+
+    '<div class="hd">使用蜂窝数据的 App</div>'+
+    '<div class="grp">'+
+      '<div class="rw"><div class="ic" style="background:#fe2c55"><span style="font-size:8px;font-weight:700;color:#fff">小红书</span></div><div style="flex:1;min-width:0"><div class="lb">小红书</div><div class="sub">无线局域网与蜂窝网络</div></div><span class="vl" style="max-width:38%">3.25 GB</span><i class="ch"></i></div>'+
+      '<div class="rw"><div class="ic" style="background:#0a84ff"><svg viewBox="0 0 20 20" fill="#fff"><path d="M10 3l1.4 1.4-3.1 3.1h6.2L16 6.4 17.4 7.8 14.3 11l-1.4-1.4V4.4z"/><rect x="4" y="4" width="2" height="12" rx="1"/><rect x="8" y="4" width="2" height="12" rx="1" transform="translate(0 0)"/><rect x="12" y="4" width="2" height="12" rx="1"/></svg></div><div style="flex:1;min-width:0"><div class="lb">App Store</div><div class="sub">无线局域网与蜂窝网络</div></div><span class="vl" style="max-width:38%">441 MB</span><i class="ch"></i></div>'+
+      '<div class="rw"><div class="ic" style="background:#000;border:.5px solid #333"><svg viewBox="0 0 20 20" fill="#fff"><path d="M8 5.5v9l6-4.5z"/><path d="M6.5 4.5c1.5 3 1.5 8 0 11" stroke="#25f4ee" stroke-width="1.3" fill="none"/><path d="M13.5 4.5c-1.5 3-1.5 8 0 11" stroke="#fe2c55" stroke-width="1.3" fill="none"/></svg></div><div style="flex:1;min-width:0"><div class="lb">抖音</div><div class="sub">无线局域网与蜂窝网络</div></div><span class="vl" style="max-width:38%">375 MB</span><i class="ch"></i></div>'+
+      '<div class="rw"><div class="ic" style="background:#fff"><svg viewBox="0 0 20 20"><circle cx="7" cy="8" r="3" fill="#f9d423"/><circle cx="13" cy="8" r="3" fill="#fc6076"/><circle cx="8" cy="13" r="3" fill="#43cea2"/><circle cx="13" cy="13" r="3" fill="#4a69bd"/><circle cx="10.5" cy="10.5" r="2.5" fill="#e0a1ff"/></svg></div><div style="flex:1;min-width:0"><div class="lb">照片</div><div class="sub">无线局域网与蜂窝网络</div></div><span class="vl" style="max-width:38%">245 MB</span><i class="ch"></i></div>'+
+      '<div class="rw"><div class="ic" style="background:#1aad19"><svg viewBox="0 0 20 20" fill="#fff"><ellipse cx="10" cy="11" rx="6" ry="4.5"/><path d="M7 7c.5-2 5.5-2 6 0" stroke="#fff" stroke-width="1.2" fill="none"/><circle cx="8" cy="10.5" r=".8" fill="#1aad19"/><circle cx="12" cy="10.5" r=".8" fill="#1aad19"/></svg></div><div style="flex:1;min-width:0"><div class="lb">微信</div><div class="sub">无线局域网与蜂窝网络</div></div><span class="vl" style="max-width:38%">112 MB</span><i class="ch"></i></div>'+
+      '<div class="rw"><span class="lb">显示全部</span><i class="ch"></i></div>'+
+    '</div>'+
+    '<div class="grp">'+
+      '<div class="rw"><span class="lb">iCloud 云盘</span><div class="sw" onclick="tg(this)"></div></div>'+
+      '<div class="rw"><span class="lb">追踪数据用量</span><div class="sw on" onclick="tg(this)"></div></div>'+
+      '<div class="rw"><span class="lb">还原统计数据</span><i class="ch"></i></div>'+
+    '</div>'+
+    '<div class="ft">上一次还原：2026/01/01。App 使用蜂窝数据可能受低数据模式、漫游等设置影响。</div>'+
+  '</div>'+
+'</section>'
+);
+
+/* ---- 三级：本机号码（无键盘） ---- */
+var num=el(
+'<section class="pg" id="p-num">'+
+  '<div class="nav"><div class="navi"><button class="bk" onclick="pop()"><svg viewBox="0 0 12 20"><path d="M10.5 1.2L2 10l8.5 8.8" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>蜂窝网络</button><span class="nt">本机号码</span><button class="save" onclick="pop()">保存</button></div></div>'+
+  '<div class="numwrap"><div style="flex:1"></div><div class="numbar"><span class="numtxt">+82 1081732819</span><span class="caret"></span></div><div style="flex:1"></div></div>'+
+'</section>'
+);
+
+document.getElementById('stack').appendChild(home);
+document.getElementById('stack').appendChild(wifi);
+document.getElementById('stack').appendChild(cell);
+document.getElementById('stack').appendChild(num);
+stack.push(home);
+</script>
+</body>
+</html>
